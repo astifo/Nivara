@@ -1,21 +1,33 @@
-MIT License
+PROPRIETARY AND CONFIDENTIAL SOFTWARE LICENSE
 
-Copyright (c) 2026 Rajesh B
+Copyright (c) 2026 Rajesh (Astifo). All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+NOTICE: This codebase, documentation, architectures, database schemas, brand 
+assets, and associated files (collectively, the "Software") represent the 
+exclusive intellectual property and proprietary trade secrets of Rajesh (Astifo).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. RESERVATION OF RIGHTS AND TRADEMARKS
+The name "Nivara", the Nivara logo, branding, iconography, system architectures, 
+data models, and all derivative works are protected by applicable intellectual 
+property, copyright, and trademark laws. All rights not expressly granted herein 
+are strictly reserved by the copyright holder.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. RESTRICTIONS ON USE, MODIFICATION, AND DISTRIBUTION
+No individual, organization, or entity is permitted to:
+(a) Copy, reproduce, republish, distribute, sell, lease, sublicense, or publicly 
+    display the Software or any portion thereof without prior written consent from Rajesh.
+(b) Reverse engineer, decompile, disassemble, decrypt, or attempt to extract the 
+    source code or database schema designs of the Software.
+(c) Modify, adapt, translate, or create derivative works based upon the Software 
+    or the "Nivara" disaster response platform.
+(d) Use the trademark "Nivara" or associated branding in any manner likely to cause 
+    confusion, disparagement, or false association.
+
+3. ZERO WARRANTY / DISCLAIMER
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT SHALL 
+THE COPYRIGHT HOLDER (RAJESH / ASTIFO) BE LIABLE FOR ANY CLAIM, DAMAGES, OR 
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING 
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN 
+THE SOFTWARE.
