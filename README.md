@@ -146,6 +146,8 @@ npm run dev
 ```
 
 ### Backend API Setup
+
+Set a unique JWT_SECRET of at least 32 random bytes in the backend environment before starting the server. Generate it locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Keep this value out of Git and logs. Rotating the secret invalidates existing sessions.
 ```bash
 cd backend
 npm install
