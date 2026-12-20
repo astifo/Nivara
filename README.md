@@ -1,3 +1,5 @@
+<img src=".github/astifo/banner.svg" alt="Nivara · Astifo" width="100%">
+
 # Nivara (निवारा) — Next-Gen Secure Disaster Response & Coordination Platform
 
 > **"Resilience through Precision, Protection through Principle."**  
@@ -160,4 +162,4 @@ This software, database architecture, and the **Nivara** trademark are strictly 
 
 ---
 
-Forged with ⚡ and 🤍 by Astifo (Rajesh).
+<p align="center"><a href="https://github.com/astifo"><img src=".github/astifo/signoff.svg" width="300" alt="Made with 🤍 by Astifo"></a></p>
