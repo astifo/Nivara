@@ -80,3 +80,7 @@ id_ed25519
 *.tfstate*
 credentials.json
 .aws/
+
+# Local development and journal files
+/reference/
+/Astifo_archive/
