@@ -2,14 +2,43 @@
 
 # Nivara (निवारा) — Next-Gen Secure Disaster Response & Coordination Platform
 
-> **"Resilience through Precision, Protection through Principle."**  
-> An enterprise-grade disaster relief coordination and resource allocation platform engineered with a **Boyce-Codd Normal Form (BCNF)** Oracle relational core, autonomous PL/SQL triggers, geospatial Haversine dispatch routing, and Zero-Trust victim data privacy.
+## Problem and scope
 
----
+During disaster response, coordinators need to compare urgent incidents, teams, supplies and nearby shelters. Nivara demonstrates these decisions with sample data and provides an Oracle schema for exploring the underlying transaction and access rules.
+
+## Features, implementation and technology stack
+
+| Capability | Technology and source | Behavior |
+| --- | --- | --- |
+| Triage and resources | Next.js, TypeScript and frontend/store/useDisasterStore.ts | Local Zustand state drives queue, assignments, inventory and occupancy displays. |
+| Request handling | Express, Zod and backend/src/controllers/emergencyController.ts | The emergency routes validate requests and simulate registration and assignment IDs. |
+| Shelter lookup | backend/src/routes/spatialRoutes.ts | Compares coordinates against predefined locations. |
+| Relational design | Oracle SQL and PL/SQL in database/01 through 06 | Defines records, seed data, queries, procedures, role views and distance calculations separately from the demo API. |
+
+### Workflow
+
+```mermaid
+flowchart LR
+    A["Sample incident"] --> B["Review queue"] --> C["Compare shelter capacity"] --> D["Simulate assignment"]
+```
+
+### Usage and verification
+
+Use the setup section with a disposable database and synthetic data. Compare the queue before and after a demo assignment. Check the emergency and spatial routes separately. Verify persistence with an independent database query before claiming a durable write.
+
+### Integration boundary
+
+The Express server mounts /api/emergency and /api/spatial. Compare POST /requests, POST /assignments and GET /pending under the first prefix with POST /nearest-shelters under the second. Use only fictitious incident coordinates. Local role selection demonstrates UI behavior and cannot establish server authorization.
+
+### Limitations and next steps
+
+The dashboard state, emulated API operations and Oracle scripts are separate demonstrations. A distance ranking cannot establish route safety. Do not use this prototype for real emergency dispatch or enter real victim data.
+
+Validate persistence, role boundaries and concurrent capacity changes in a controlled environment before any operational use.
 
 ## 1. System Architecture Overview
 
-Nivara transitions emergency response management from reactive spreadsheets into a high-availability, mission-critical platform.
+The diagram shows the intended integration. The current prototype uses local state and simulated API responses.
 
 ```mermaid
 graph TD
@@ -71,7 +100,7 @@ All database scripts are cleanly modularized in the [`database/`](./database/) d
 
 ## 3. Security Posture & DevSecOps Engineering
 
-Nivara enforces a **Zero-Trust, Defense-in-Depth** security framework to guard sensitive disaster data and eliminate systemic vulnerabilities:
+Nivara enforces a **Zero-Trust, Defense-in-Depth** security framework to guard sensitive disaster data and reduce exposure:
 
 ### A. SQL Injection Elimination & Parameterized Stored Routines
 * Dynamic SQL concatenation is strictly banned across all application tiers.
@@ -95,7 +124,7 @@ Granular privileges are partitioned across dedicated Oracle database roles:
 A GitHub Actions CI workflow ([`.github/workflows/security.yml`](./.github/workflows/security.yml)) automates:
 * **Static Application Security Testing (SAST)** via GitHub CodeQL.
 * **Dependency Auditing** (`npm audit --audit-level=high`).
-* **Database Schema Verification** on every push and pull request.
+* **Database Schema Verification** when preceding checks pass on configured branches.
 
 ---
 
@@ -108,7 +137,7 @@ $$\Delta\sigma = 2 \cdot \arcsin\left(\sqrt{\sin^2\left(\frac{\Delta\phi}{2}\rig
 
 $$d = R \cdot \Delta\sigma \quad (\text{where } R = 6371.0\text{ km})$$
 
-The routing engine calculates the exact distance from an emergency GPS coordinate to every available shelter and medical camp, sorting by:
+The routing engine calculates an approximate straight-line distance from an emergency GPS coordinate to every available shelter and medical camp, sorting by:
 1. **Physical Proximity ($\text{km}$)**
 2. **Net Vacant Capacity ($\text{Capacity} - \text{Current Occupancy}$)**
 
@@ -117,7 +146,7 @@ The modern Next.js 14+ interface ([`frontend/`](./frontend/)) provides:
 * **Live Incident Intake Modal:** Directly test and execute emergency registrations.
 * **Geospatial Sector Switcher:** Instantly recalibrate evacuation distances for active Tamil Nadu relief sectors (Tambaram, Cuddalore, Chennai).
 * **Dynamic Shelter Gauges:** Visual progress meters with color-coded warning thresholds ($>80\%$ occupancy triggers amber/red alerts).
-* **Zustand State Store:** Real-time state synchronizer reflecting team dispatches and status updates.
+* **Zustand State Store:** Local state store reflecting team dispatches and status updates.
 
 ---
 
@@ -126,7 +155,7 @@ The modern Next.js 14+ interface ([`frontend/`](./frontend/)) provides:
 ### Database Setup (Oracle SQL\*Plus)
 ```bash
 # Connect to your Oracle instance
-sqlplus username/password@localhost:1521/XEPDB1
+sqlplus username@localhost:1521/XEPDB1
 
 # Execute modules in sequential order
 @database/01_schema_ddl.sql
