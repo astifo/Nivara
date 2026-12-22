@@ -14,7 +14,7 @@ const options={httpOnly:true,secure,sameSite:'strict' as const,path:'/'}
 const wrappingKey=randomBytes(32)
 function seal(token:string){
   const iv=randomBytes(12)
-  const cipher=createCipheriv('aes-256-gcm',wrappingKey,iv)
+  const cipher=createCipheriv('aes-256-gcm',wrappingKey,iv,{authTagLength:16})
   const body=Buffer.concat([cipher.update(token,'ascii'),cipher.final()])
   return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64url')
 }
@@ -24,7 +24,7 @@ function sessionId(req:Request){
   try{
     const bytes=Buffer.from(value,'base64url')
     if(bytes.toString('base64url')!==value)return ''
-    const cipher=createDecipheriv('aes-256-gcm',wrappingKey,bytes.subarray(0,12))
+    const cipher=createDecipheriv('aes-256-gcm',wrappingKey,bytes.subarray(0,12),{authTagLength:16})
     cipher.setAuthTag(bytes.subarray(12,28))
     return digest(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString('ascii'))
   }catch{return ''}

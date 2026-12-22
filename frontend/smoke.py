@@ -4,8 +4,8 @@ import tempfile
 import subprocess
 import time
 from pathlib import Path
-from urllib.request import urlopen
-from contextlib import ExitStack
+from http.client import HTTPConnection, HTTPException
+from contextlib import ExitStack, closing
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
@@ -19,9 +19,11 @@ def start(stack, folder, args, port):
         time.sleep(.2)
         assert process.poll() is None, "Service exited. Check for occupied ports."
         try:
-            with urlopen(f"http://127.0.0.1:{port}/"+("health" if port==4000 else ""),timeout=1):
-                return
-        except OSError:
+            with closing(HTTPConnection("127.0.0.1", port, timeout=1)) as conn:
+                conn.request("GET", "/health" if port == 4000 else "/")
+                if conn.getresponse().status == 200:
+                    return
+        except (OSError, HTTPException):
             pass
     raise RuntimeError("Service did not start")
 
