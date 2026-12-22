@@ -8,6 +8,10 @@ on:
 
 jobs:
   sast-and-audit:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     name: SAST, Dependency Audits & Database Linting
     runs-on: ubuntu-latest
 
@@ -18,29 +22,36 @@ jobs:
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: |
-            frontend/package.json
-            backend/package.json
+            frontend/package-lock.json
+            backend/package-lock.json
 
       - name: Frontend Dependency Vulnerability Audit
         run: |
           cd frontend
-          npm audit --audit-level=high || true
+          npm audit --audit-level=high
 
       - name: Backend Dependency Vulnerability Audit
         run: |
           cd backend
-          npm audit --audit-level=high || true
+          npm audit --audit-level=high
+
+      - name: Build and test
+        run: |
+          npm --prefix backend ci
+          npm --prefix backend test
+          npm --prefix frontend ci
+          npm --prefix frontend run build
 
       - name: Static Application Security Testing (SAST) - CodeQL Analysis
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
 
       - name: Database Schema & SQL Integrity Lint
         run: |

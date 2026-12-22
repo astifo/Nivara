@@ -1,237 +1,63 @@
-import { create } from 'zustand'
+import {create} from 'zustand'
 
-export type Priority = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
-export type RequestStatus = 'PENDING' | 'ASSIGNED' | 'IN_PROGRESS' | 'RESOLVED'
-export type UserRole = 'DISPATCHER' | 'FIRST_RESPONDER' | 'RELIEF_ADMIN' | 'AUDITOR'
-
-export interface EmergencyRequest {
-  id: number
-  victimName: string
-  locationName: string
-  requestType: 'RESCUE' | 'MEDICAL' | 'FOOD' | 'TRANSPORT'
-  priority: Priority
-  status: RequestStatus
-  timestamp: string
-  assignedTeam?: string
+export interface Incident {
+  id:number; area:string; requestType:string; priority:string; description:string
+  people:number; latitude:number; longitude:number; created:number
+  closed:number|null; teamId:number|null; shelterId:number|null
 }
-
-export interface Shelter {
-  id: number
-  name: string
-  locationName: string
-  latitude: number
-  longitude: number
-  capacity: number
-  occupancy: number
-  contact: string
+export type Shelter = {id:number;name:string;capacity:number;occupancy:number}
+export type Board = {
+  role:string; incidents:Incident[]; shelters:Shelter[]
+  teams:{id:number;name:string;skill:string}[]
+  stock:{id:number;name:string;quantity:number}[]
+  events:{id:number;actor:string;detail:string;created:number}[]
 }
+type State = {board?:Board;token:string;error:string;busy:boolean}
+export const useDisasterStore = create<State>(()=>({token:'',error:'',busy:false}))
+const set = useDisasterStore.setState
+const state = useDisasterStore.getState
 
-export interface MedicalCamp {
-  id: number
-  name: string
-  locationName: string
-  latitude: number
-  longitude: number
-  incharge: string
-  contact: string
+export function logout(){
+  sessionStorage.removeItem('session')
+  set({board:undefined,token:'',error:''})
 }
-
-export interface ResponseTeam {
-  id: number
-  name: string
-  agency: string
-  contact: string
-  members: number
-  status: 'AVAILABLE' | 'DEPLOYED' | 'STANDBY'
+export async function api<T>(path:string,body?:unknown):Promise<T>{
+  const token=state().token
+  const response=await fetch('/api/'+path,{
+    method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(8000),
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:body?JSON.stringify(body):undefined
+  })
+  if(response.status===401 || (response.status===403 && path==='emergency/board')) logout()
+  const data=await response.json()
+  if(!response.ok) throw Error(data.error||'Request failed')
+  return data
 }
-
-interface DisasterStore {
-  currentRole: UserRole
-  setRole: (role: UserRole) => void
-  
-  // Incidents & Coordinates
-  selectedIncident: string
-  activeCoordinates: { lat: number; lon: number }
-  setActiveCoordinates: (lat: number, lon: number, name: string) => void
-  
-  // Emergency Requests
-  requests: EmergencyRequest[]
-  assignTeamToRequest: (requestId: number, teamName: string) => void
-  updateRequestStatus: (requestId: number, status: RequestStatus) => void
-  addEmergencyRequest: (req: Omit<EmergencyRequest, 'id' | 'status' | 'timestamp'>) => void
-
-  // Shelters
-  shelters: Shelter[]
-  updateShelterOccupancy: (shelterId: number, delta: number) => void
-
-  // Teams
-  teams: ResponseTeam[]
-
-  // Geo Spatial calculation helper
-  calculateHaversineDistance: (lat1: number, lon1: number, lat2: number, lon2: number) => number
+let latest=0
+export async function refresh(){
+  const token=state().token
+  if(!token)return
+  const version=++latest
+  try{
+    const board=await api<Board>('emergency/board')
+    if(state().token===token && latest===version)set({board})
+  }catch{
+    if(state().token===token)set({error:'Refresh failed. Check connection before continuing.'})
+  }
 }
-
-export const useDisasterStore = create<DisasterStore>((set, get) => ({
-  currentRole: 'DISPATCHER',
-  setRole: (role) => set({ currentRole: role }),
-
-  selectedIncident: 'Tambaram Relief Zone (Flood)',
-  activeCoordinates: { lat: 12.9249, lon: 80.1000 },
-  setActiveCoordinates: (lat, lon, name) => set({ activeCoordinates: { lat, lon }, selectedIncident: name }),
-
-  requests: [
-    {
-      id: 501,
-      victimName: 'Arun Kumar',
-      locationName: 'Tambaram Relief Zone',
-      requestType: 'MEDICAL',
-      priority: 'CRITICAL',
-      status: 'IN_PROGRESS',
-      timestamp: '10 mins ago',
-      assignedTeam: 'Rapid Rescue Team A',
-    },
-    {
-      id: 502,
-      victimName: 'Meena Ravi',
-      locationName: 'Tambaram Relief Zone',
-      requestType: 'RESCUE',
-      priority: 'HIGH',
-      status: 'ASSIGNED',
-      timestamp: '18 mins ago',
-      assignedTeam: 'Coastal Relief Team',
-    },
-    {
-      id: 503,
-      victimName: 'Karthik S',
-      locationName: 'Cuddalore Coastal Zone',
-      requestType: 'FOOD',
-      priority: 'MEDIUM',
-      status: 'PENDING',
-      timestamp: '25 mins ago',
-    },
-    {
-      id: 504,
-      victimName: 'Priya N',
-      locationName: 'Cuddalore Coastal Zone',
-      requestType: 'MEDICAL',
-      priority: 'HIGH',
-      status: 'PENDING',
-      timestamp: '32 mins ago',
-    },
-    {
-      id: 505,
-      victimName: 'Rahul P',
-      locationName: 'Chennai Central',
-      requestType: 'TRANSPORT',
-      priority: 'LOW',
-      status: 'RESOLVED',
-      timestamp: '1 hr ago',
-      assignedTeam: 'Medical Response Team',
-    },
-  ],
-
-  shelters: [
-    {
-      id: 1001,
-      name: 'Tambaram Community Shelter',
-      locationName: 'Tambaram Relief Zone',
-      latitude: 12.9249,
-      longitude: 80.1000,
-      capacity: 300,
-      occupancy: 120,
-      contact: 'Relief Officer A',
-    },
-    {
-      id: 1002,
-      name: 'Cuddalore Relief Shelter',
-      locationName: 'Cuddalore Coastal Zone',
-      latitude: 11.7480,
-      longitude: 79.7714,
-      capacity: 500,
-      occupancy: 260,
-      contact: 'Relief Officer B',
-    },
-  ],
-
-  teams: [
-    {
-      id: 601,
-      name: 'Rapid Rescue Team A',
-      agency: 'NDRF Tamil Nadu',
-      contact: '9000099999',
-      members: 8,
-      status: 'DEPLOYED',
-    },
-    {
-      id: 602,
-      name: 'Coastal Relief Team',
-      agency: 'State Disaster Force',
-      contact: '9000022222',
-      members: 12,
-      status: 'DEPLOYED',
-    },
-    {
-      id: 603,
-      name: 'Medical Response Team',
-      agency: 'Red Cross Chennai',
-      contact: '9000033333',
-      members: 6,
-      status: 'AVAILABLE',
-    },
-  ],
-
-  assignTeamToRequest: (requestId, teamName) =>
-    set((state) => ({
-      requests: state.requests.map((r) =>
-        r.id === requestId
-          ? { ...r, status: 'ASSIGNED', assignedTeam: teamName }
-          : r
-      ),
-    })),
-
-  updateRequestStatus: (requestId, status) =>
-    set((state) => ({
-      requests: state.requests.map((r) =>
-        r.id === requestId ? { ...r, status } : r
-      ),
-    })),
-
-  addEmergencyRequest: (newReq) =>
-    set((state) => {
-      const nextId = Math.max(...state.requests.map((r) => r.id), 505) + 1
-      return {
-        requests: [
-          {
-            ...newReq,
-            id: nextId,
-            status: 'PENDING',
-            timestamp: 'Just now',
-          },
-          ...state.requests,
-        ],
-      }
-    }),
-
-  updateShelterOccupancy: (shelterId, delta) =>
-    set((state) => ({
-      shelters: state.shelters.map((s) =>
-        s.id === shelterId
-          ? { ...s, occupancy: Math.min(s.capacity, Math.max(0, s.occupancy + delta)) }
-          : s
-      ),
-    })),
-
-  calculateHaversineDistance: (lat1, lon1, lat2, lon2) => {
-    const R = 6371 // Earth's radius in km
-    const dLat = ((lat2 - lat1) * Math.PI) / 180
-    const dLon = ((lon2 - lon1) * Math.PI) / 180
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-    return Math.round(R * c * 10) / 10
-  },
-}))
+export async function submit(path:string,body:unknown,done:()=>void){
+  if(state().busy)return
+  set({busy:true,error:''})
+  try{
+    const result=await api<{token?:string}>('emergency/'+path,body)
+    if(result.token){
+      sessionStorage.setItem('session',result.token)
+      set({token:result.token})
+    }
+    done()
+    await refresh()
+  }catch(error){
+    await refresh()
+    set({error:error instanceof Error?error.message:'Check connection and refresh before retrying.'})
+  }finally{set({busy:false})}
+}

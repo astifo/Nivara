@@ -84,3 +84,5 @@ credentials.json
 # Local development and journal files
 /reference/
 /Astifo_archive/
+
+*.sqlite*

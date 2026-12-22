@@ -1,210 +1,72 @@
 'use client'
+import {useState,useEffect} from 'react'
+import {Navbar} from '@/components/Navbar'
+import {EmergencyQueue} from '@/components/EmergencyQueue'
+import {IncidentMapCard,time} from '@/components/IncidentMapCard'
+import {ResourceInventory} from '@/components/ResourceInventory'
+import {ShelterGauges} from '@/components/ShelterGauges'
+import {refresh,submit,useDisasterStore} from '@/store/useDisasterStore'
+import {Plus,RefreshCw} from 'lucide-react'
 
-import React, { useState } from 'react'
-import { Navbar } from '@/components/Navbar'
-import { IncidentMapCard } from '@/components/IncidentMapCard'
-import { EmergencyQueue } from '@/components/EmergencyQueue'
-import { ShelterGauges } from '@/components/ShelterGauges'
-import { ResourceInventory } from '@/components/ResourceInventory'
-import { useDisasterStore } from '@/store/useDisasterStore'
-import { ShieldCheck, Activity, Users, PlusCircle, Sparkles, Send } from 'lucide-react'
-
-export default function HomePage() {
-  const { addEmergencyRequest, requests, shelters } = useDisasterStore()
-
-  // New Request Form State
-  const [showModal, setShowModal] = useState(false)
-  const [victimName, setVictimName] = useState('')
-  const [locationName, setLocationName] = useState('Tambaram Relief Zone')
-  const [requestType, setRequestType] = useState<'RESCUE' | 'MEDICAL' | 'FOOD' | 'TRANSPORT'>('RESCUE')
-  const [priority, setPriority] = useState<'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'>('HIGH')
-
-  const totalBeds = shelters.reduce((acc, s) => acc + s.capacity, 0)
-  const totalOccupancy = shelters.reduce((acc, s) => acc + s.occupancy, 0)
-  const availableBeds = totalBeds - totalOccupancy
-  const resolvedCount = requests.filter((r) => r.status === 'RESOLVED').length
-
-  const handleCreateRequest = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!victimName.trim()) return
-
-    addEmergencyRequest({
-      victimName,
-      locationName,
-      requestType,
-      priority,
-    })
-
-    setVictimName('')
-    setShowModal(false)
-  }
-
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      <Navbar />
-
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 space-y-6">
-        {/* Top Hero / Metrics Banner */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-900 via-slate-900/90 to-blue-950/40 p-6 shadow-2xl">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-400 mb-2">
-              <Sparkles className="h-3.5 w-3.5" /> Next-Gen Disaster Incident Command
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Nivara Emergency Response Platform
-            </h1>
-            <p className="mt-1 text-sm text-slate-400 max-w-2xl">
-              High-availability disaster relief coordination, backed by BCNF-normalized Oracle relational engine,
-              autonomous PL/SQL triggers, and geo-spatial Haversine evacuation routing.
-            </p>
+export default function HomePage(){
+  const {board,busy,error}=useDisasterStore()
+  const [id,choose]=useState(0)
+  const [view,show]=useState('Dispatch')
+  useEffect(()=>{
+    useDisasterStore.setState({token:sessionStorage.getItem('session')||''})
+    refresh()
+    const timer=setInterval(()=>{if(!document.hidden)refresh()},15000)
+    return ()=>clearInterval(timer)
+  },[])
+  const item=board?.incidents.find(i=>i.id===id)??board?.incidents[0]
+  useEffect(()=>{if(!id && item)choose(item.id)},[id,item])
+  const active=board?.incidents.filter(i=>!i.closed)??[]
+  const assigned=active.filter(i=>i.teamId).length
+  return <><Navbar role={board?.role}/><main className="wrap">
+    {error && <div role="alert">{error} <button onClick={()=>{useDisasterStore.setState({error:''});refresh()}}>Dismiss & refresh</button></div>}
+    {!board?<section className="login">
+      <small>Chennai / Monsoon exercise</small><h1>Response desk</h1>
+      <p>Coordinate simulated incidents, teams and shelter space. Use fictitious information only. This service cannot send emergency help.</p>
+      <form onSubmit={e=>{
+        e.preventDefault()
+        submit('session',{key:new FormData(e.currentTarget).get('key')},()=>show('Dispatch'))
+      }}><label>Access key<input required name="key" type="password" autoComplete="current-password"/></label>
+      <button className="primary" disabled={busy}>Sign in</button></form>
+    </section>:<>
+      <div className="line"><h1>Response desk</h1>
+        <button aria-label="Refresh" onClick={()=>refresh()}><RefreshCw size={16}/></button>
+        {board.role!=='AUDITOR' && <button className="primary" onClick={()=>show('New incident')}><Plus size={17}/>New incident</button>}
+      </div>
+      <div className="metrics">{Object.entries({'Pending':active.length-assigned,'Assigned':assigned,
+        'Teams free':board.teams.length-assigned,'Places free':board.shelters.reduce((n,s)=>n+s.capacity-s.occupancy,0)
+      }).map(([key,value])=><div key={key}>{key}<strong>{value}</strong></div>)}</div>
+      <nav>{['Dispatch','Resources','Activity'].map(name=><button key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
+      {view==='Dispatch' && <div className="grid"><EmergencyQueue board={board} selected={item} choose={choose}/>
+        {item && <IncidentMapCard key={item.id} item={item} board={board}/>}</div>}
+      {view==='Resources' && <div className="grid"><ShelterGauges board={board}/><ResourceInventory board={board}/>
+        <section><h2>Response teams</h2>{board.teams.map(t=>{
+          const job=active.find(i=>i.teamId===t.id)
+          return <article key={t.id}>{t.name} · {t.skill}<aside>{job?'#'+job.id+' '+job.area:'Available'}</aside></article>
+        })}</section></div>}
+      {view==='Activity' && <section><h2>Latest 50 actions</h2>{board.events.map(e=><article key={e.id}>{e.detail}<aside>{time(e.created)} · {e.actor}</aside></article>)}</section>}
+      {view==='New incident' && board.role!=='AUDITOR' && <section><h2>New incident</h2>
+        <aside>Chennai drill only. Omit names, phone numbers and exact home addresses.</aside>
+        <form onSubmit={e=>{
+          e.preventDefault()
+          const fields=Object.fromEntries(new FormData(e.currentTarget))
+          submit('requests',{...fields,people:Number(fields.people),latitude:Number(fields.latitude),longitude:Number(fields.longitude)},()=>{choose(0);show('Dispatch')})
+        }}>
+          <div className="grid">
+            <label>Area<input required minLength={2} maxLength={60} name="area" placeholder="Adyar"/></label>
+            <label>People<input type="number" min="1" max="10000" name="people" required/></label>
+            <label>Latitude<input type="number" name="latitude" placeholder="13.006" step="any" min="12.8" max="13.3" required/></label>
+            <label>Longitude<input type="number" name="longitude" placeholder="80.257" step="any" min="80" max="80.35" required/></label>
+            <label>Support<select name="requestType">{['RESCUE','MEDICAL','TRANSPORT','FOOD'].map(v=><option key={v}>{v}</option>)}</select></label>
+            <label>Priority<select defaultValue="MEDIUM" name="priority">{['CRITICAL','HIGH','MEDIUM','LOW'].map(v=><option key={v}>{v}</option>)}</select></label>
           </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white px-4 py-2.5 text-sm font-semibold shadow-lg shadow-blue-500/20 transition-all active:scale-95"
-            >
-              <PlusCircle className="h-4 w-4" /> Log Emergency Request
-            </button>
-          </div>
-        </div>
-
-        {/* Live KPI Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <span className="text-xs font-semibold uppercase text-slate-400">Total Requests Logged</span>
-            <div className="mt-2 font-mono text-2xl font-bold text-white">{requests.length}</div>
-            <p className="text-xs text-slate-500 mt-1">Autonomous Surrogate IDs</p>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <span className="text-xs font-semibold uppercase text-slate-400">Resolved Operations</span>
-            <div className="mt-2 font-mono text-2xl font-bold text-emerald-400">{resolvedCount}</div>
-            <p className="text-xs text-slate-500 mt-1">Triaged & Closed</p>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <span className="text-xs font-semibold uppercase text-slate-400">Available Shelter Beds</span>
-            <div className="mt-2 font-mono text-2xl font-bold text-cyan-400">{availableBeds}</div>
-            <p className="text-xs text-slate-500 mt-1">Across 2 Main Sectors</p>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <span className="text-xs font-semibold uppercase text-slate-400">Zero-Trust Privacy</span>
-            <div className="mt-2 font-mono text-2xl font-bold text-purple-400">ENFORCED</div>
-            <p className="text-xs text-slate-500 mt-1">PII Redaction Active</p>
-          </div>
-        </div>
-
-        {/* Spatial Routing Section */}
-        <IncidentMapCard />
-
-        {/* Emergency Dispatch Queue */}
-        <EmergencyQueue />
-
-        {/* Shelters & Resources Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ShelterGauges />
-          <ResourceInventory />
-        </div>
-      </main>
-
-      {/* Modal for adding emergency request */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <Activity className="h-5 w-5 text-cyan-400" /> New Emergency Incident Intake
-            </h3>
-            <p className="text-xs text-slate-400 mt-1">
-              Trigger procedure: <code className="text-cyan-300">register_emergency_request</code>
-            </p>
-
-            <form onSubmit={handleCreateRequest} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Victim Full Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Saravanan K"
-                  value={victimName}
-                  onChange={(e) => setVictimName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Request Type</label>
-                  <select
-                    value={requestType}
-                    onChange={(e) => setRequestType(e.target.value as any)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white outline-none cursor-pointer"
-                  >
-                    <option value="RESCUE">RESCUE</option>
-                    <option value="MEDICAL">MEDICAL</option>
-                    <option value="FOOD">FOOD</option>
-                    <option value="TRANSPORT">TRANSPORT</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Priority</label>
-                  <select
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value as any)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white outline-none cursor-pointer"
-                  >
-                    <option value="CRITICAL">CRITICAL</option>
-                    <option value="HIGH">HIGH</option>
-                    <option value="MEDIUM">MEDIUM</option>
-                    <option value="LOW">LOW</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Location Sector</label>
-                <select
-                  value={locationName}
-                  onChange={(e) => setLocationName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white outline-none cursor-pointer"
-                >
-                  <option value="Tambaram Relief Zone">Tambaram Relief Zone</option>
-                  <option value="Cuddalore Coastal Zone">Cuddalore Coastal Zone</option>
-                  <option value="Chennai Central">Chennai Central</option>
-                </select>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 text-xs font-semibold shadow"
-                >
-                  <Send className="h-3.5 w-3.5" /> Submit to Oracle DB
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Footer */}
-      <footer className="mt-auto border-t border-slate-800/80 bg-slate-950/80 py-6 text-center text-xs text-slate-400">
-        <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 Nivara Disaster Response Platform. All Rights Reserved.</p>
-          <p className="font-medium text-slate-300">
-            Forged with ⚡ and 🤍 by Astifo (Rajesh).
-          </p>
-        </div>
-      </footer>
-    </div>
-  )
+          <label>Situation<textarea name="description" minLength={3} maxLength={500} required/></label>
+          <button className="primary" disabled={busy}>Register incident</button>
+        </form></section>}
+    </>}
+  </main></>
 }

@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "dev": "ts-node src/server.ts",
-    "test": "echo \"Running security and unit tests...\" && exit 0"
+    "test": "npm run build && node --test test.cjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -17,13 +17,13 @@
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "zod": "^3.23.8"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
-    "@types/node": "^20.17.6",
+    "@types/node": "^24.19.5",
     "ts-node": "^10.9.2",
     "typescript": "^5.6.3"
   }
