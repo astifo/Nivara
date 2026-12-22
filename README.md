@@ -55,6 +55,12 @@ Next.js 16, React and Zustand use a same-origin proxy to Express. POST /api/emer
 
 Run npm --prefix backend test for API, persistence, authorization, concurrency and capacity checks. Run npm --prefix frontend run lint for Biome diagnostics and npm --prefix frontend run build for the production build and type checks. Run npm audit in each package. With both builds complete, Python Playwright and Chrome installed, and ports 3100 and 4000 free, run python frontend/smoke.py for a desktop and mobile flow using an isolated temporary database.
 
+## Private repository security checks
+
+Pull requests to main and pushes to main or develop run three independent jobs. Semgrep Community Edition scans tracked JavaScript, TypeScript, Python and workflow files on the runner with registry rules, metrics off and a coverage check. Gitleaks checks fetched Git history with redacted output. The build job runs the dependency audits, lint, type checks, tests and SQL file checks. Resolve findings before merging. Avoid posting sensitive scan output in issues.
+
+Semgrep CE analyzes flows within a function. Review data crossing service, module and function boundaries separately. GitHub-hosted CodeQL on this private repository requires an eligible GitHub Code Security plan. GitHub Actions minutes still count toward the account quota.
+
 ## Operational limits
 
 The hosted and local desks are for exercises. Before operational use, arrange agency identity federation, agency-authorized data feeds, verified shelter availability, independent safety review, backups and recovery drills. No live dispatch, offline synchronization or routing service is connected.
