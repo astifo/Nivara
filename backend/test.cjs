@@ -37,6 +37,8 @@ test('session revocation, identity separation and rotation',async()=>{
   await call('session','',{username:'someone',key},401)
   const session=await call('session','',{username,key})
   assert.equal((await call('board',session)).username,username)
+  const tampered=session.slice(0,-2)+(session.at(-2)==='a'?'b':'a')+session.at(-1)
+  await call('board',tampered,null,401)
   await call('logout',session,{})
   await call('board',session,null,401)
   const old=await call('session','',{username,key})

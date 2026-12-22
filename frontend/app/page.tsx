@@ -1,15 +1,15 @@
 'use client'
 import {useState,useEffect} from 'react'
 import dynamic from 'next/dynamic'
-import {Navbar} from '@/components/Navbar'
-import {EmergencyQueue} from '@/components/EmergencyQueue'
-import {IncidentMapCard,time} from '@/components/IncidentMapCard'
-import {ResourceInventory} from '@/components/ResourceInventory'
-import {ShelterGauges} from '@/components/ShelterGauges'
-import {refresh,submit,useDisasterStore} from '@/store/useDisasterStore'
+import {Navbar} from '../components/Navbar'
+import {EmergencyQueue} from '../components/EmergencyQueue'
+import {IncidentMapCard,time} from '../components/IncidentMapCard'
+import {ResourceInventory} from '../components/ResourceInventory'
+import {ShelterGauges} from '../components/ShelterGauges'
+import {refresh,submit,useDisasterStore} from '../store/useDisasterStore'
 import {Plus,RefreshCw} from 'lucide-react'
 
-const Planning=dynamic(()=>import('@/components/Planning'))
+const Planning=dynamic(()=>import('../components/Planning'))
 
 export default function HomePage(){
   const {board,busy,error}=useDisasterStore()

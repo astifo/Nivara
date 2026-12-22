@@ -22,7 +22,7 @@ npm start
 
 Provision one username per operator. The setup command writes a random personal key to backend/.env.coordinator.personal. Transfer it privately to the owner, then remove the local copy. Never commit or share personal keys. Repeat with a unique username and RELIEF_ADMIN, DISPATCHER or AUDITOR. From backend, run node setup.cjs disable coordinator to revoke access or node setup.cjs rotate coordinator to issue a replacement. Rotation reactivates disabled accounts. Both invalidate existing sessions. Remove any previous personal file before rotation.
 
-The server keeps credential and session digests in SQLite. Sessions last two hours and use a Secure, HttpOnly, SameSite=Strict cookie. Use HTTPS outside loopback. Legacy shared keys are ignored. Keep PORT at 4000. Set DB_PATH to select a persistent, access-controlled SQLite file on local disk. Use the same file for provisioning and serving. Never run multiple replicas against separate files.
+The server keeps credential and session digests in SQLite. Sessions expire at restart or after two hours and use an encrypted Secure, HttpOnly, SameSite=Strict cookie. Use HTTPS outside loopback. Legacy shared keys are ignored. Keep PORT at 4000. Set DB_PATH to select a persistent, access-controlled SQLite file on local disk. Use the same file for provisioning and serving. Never run multiple replicas against separate files.
 
 In a second terminal from the repository root run
 
@@ -47,7 +47,7 @@ The 2025 sources are the [GCC relief register](https://www.chennaicorporation.go
 
 ## Architecture and checks
 
-Next.js 15, React and Zustand use a same-origin proxy to Express. POST /api/emergency/session exchanges a username and personal key for a revocable session cookie. Authenticated reads include GET /api/emergency/board and /pending under the same prefix. POST /api/spatial/nearest-shelters ranks eligible centres. POST requests, assignments and resolve under /api/emergency require dispatch privileges. POST occupancy and inventory require administrator privileges. All writes use parameterized SQLite statements. The six Oracle modules in database remain an independent schema reference.
+Next.js 16, React and Zustand use a same-origin proxy to Express. POST /api/emergency/session exchanges a username and personal key for a revocable session cookie. Authenticated reads include GET /api/emergency/board and /pending under the same prefix. POST /api/spatial/nearest-shelters ranks eligible centres. POST requests, assignments and resolve under /api/emergency require dispatch privileges. POST occupancy and inventory require administrator privileges. All writes use parameterized SQLite statements. The six Oracle modules in database remain an independent schema reference.
 
 Run npm --prefix backend test for API, persistence, authorization, concurrency and capacity checks. Run npm --prefix frontend run build for the production build and type checks. Run npm audit in each package. With both builds complete, Python Playwright and Chrome installed, and ports 3100 and 4000 free, run python frontend/smoke.py for a desktop and mobile flow using an isolated temporary database.
 

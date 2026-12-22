@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Board,Incident} from '@/store/useDisasterStore'
+import {Board,Incident} from '../store/useDisasterStore'
 import {Users} from 'lucide-react'
 export function EmergencyQueue({board,selected,choose}:{board:Board;selected?:Incident;choose:(id:number)=>void}){
   const [query,search]=useState('')

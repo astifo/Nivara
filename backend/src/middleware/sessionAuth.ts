@@ -1,3 +1,4 @@
+import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
 import {Request,Response,NextFunction,Router} from 'express'
 import rateLimit from 'express-rate-limit'
 import {z} from 'zod'
@@ -8,7 +9,25 @@ export interface AuthenticatedRequest extends Request { user?:User }
 const secure=process.env.NODE_ENV!=='development'
 const cookie=secure?'__Host-nivara':'nivara'
 const options={httpOnly:true,secure,sameSite:'strict' as const,path:'/'}
-const sessionId=(req:Request)=>digest((req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1)||'')
+// One process owns the SQLite database. A restart invalidates all cookies.
+const wrappingKey=randomBytes(32)
+function seal(token:string){
+  const iv=randomBytes(12)
+  const cipher=createCipheriv('aes-256-gcm',wrappingKey,iv)
+  const body=Buffer.concat([cipher.update(token,'ascii'),cipher.final()])
+  return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64url')
+}
+function sessionId(req:Request){
+  const value=(req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1)
+  if(!value || value.length!==95)return ''
+  try{
+    const bytes=Buffer.from(value,'base64url')
+    if(bytes.toString('base64url')!==value)return ''
+    const cipher=createDecipheriv('aes-256-gcm',wrappingKey,bytes.subarray(0,12))
+    cipher.setAuthTag(bytes.subarray(12,28))
+    return digest(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString('ascii'))
+  }catch{return ''}
+}
 const login=z.strictObject({username:z.string().min(3).max(40),key:z.string().length(43)})
 export const sessions=Router()
 sessions.post('/session',rateLimit({windowMs:60000,limit:12,skipSuccessfulRequests:true,
@@ -26,7 +45,7 @@ sessions.post('/session',rateLimit({windowMs:60000,limit:12,skipSuccessfulReques
     return account
   })
   if(!user)return res.status(401).json({error:'Invalid account or personal key'})
-  res.cookie(cookie,token,{...options,maxAge:7200000}).json(user)
+  res.cookie(cookie,seal(token),{...options,maxAge:7200000}).json(user)
 })
 sessions.post('/logout',(req,res)=>{
   db.prepare('DELETE FROM sessions WHERE digest=?').run(sessionId(req))

@@ -1,5 +1,5 @@
 import {useState,useEffect} from 'react'
-import {api,Board,Incident,Shelter,submit,useDisasterStore} from '@/store/useDisasterStore'
+import {api,Board,Incident,Shelter,submit,useDisasterStore} from '../store/useDisasterStore'
 import {MapPin} from 'lucide-react'
 
 type Nearby=Shelter & {distanceKm:number;availableBeds:number}

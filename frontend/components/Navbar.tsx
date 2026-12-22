@@ -1,5 +1,5 @@
 import {Waves, LogOut} from 'lucide-react'
-import {logout} from '@/store/useDisasterStore'
+import {logout} from '../store/useDisasterStore'
 
 export function Navbar({role}:{role?:string}){
   return <header><div className="wrap bar">

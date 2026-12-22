@@ -1,4 +1,4 @@
-import {Board,submit,useDisasterStore} from '@/store/useDisasterStore'
+import {Board,submit,useDisasterStore} from '../store/useDisasterStore'
 export function ResourceInventory({board}:{board:Board}){
   return <section><h2>Supplies</h2>{board.stock.map(s=><article key={s.id}>
     <div className="line">{s.name}<b>{s.quantity}</b></div>
