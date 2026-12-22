@@ -1,6 +1,6 @@
 """Run after both builds with Playwright for Python and Chrome installed."""
 import os
-import secrets
+import tempfile
 import subprocess
 import time
 from pathlib import Path
@@ -9,9 +9,7 @@ from contextlib import ExitStack
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
-key = secrets.token_hex(32)
-env = dict(os.environ, JWT_SECRET=secrets.token_hex(32), RELIEF_ADMIN_KEY=key,
-           PORT="4000", DB_PATH=":memory:", NODE_ENV="production", NEXT_TELEMETRY_DISABLED="1")
+env = dict(os.environ, PORT="4000", NODE_ENV="production", NEXT_TELEMETRY_DISABLED="1")
 
 def start(stack, folder, args, port):
     process = subprocess.Popen(["node", *args], cwd=root / folder, env=env)
@@ -28,6 +26,11 @@ def start(stack, folder, args, port):
     raise RuntimeError("Service did not start")
 
 with ExitStack() as stack:
+    tmp = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+    env["DB_PATH"] = str(tmp / "smoke.sqlite")
+    subprocess.run(["node", str(root / "backend/setup.cjs"), "create", "operator", "RELIEF_ADMIN"],
+                   cwd=tmp, env=env, check=True)
+    key = (tmp / ".env.operator.personal").read_text().strip()
     start(stack, "backend", ["dist/server.js"], 4000)
     start(stack, "frontend", ["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3100"], 3100)
     pw = stack.enter_context(sync_playwright())
@@ -38,7 +41,8 @@ with ExitStack() as stack:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto("http://127.0.0.1:3100",wait_until="networkidle")
-    page.get_by_label("Access key").fill(key)
+    page.get_by_label("Username").fill("operator")
+    page.get_by_label("Personal key").fill(key)
     def click(name):
         page.get_by_role("button",name=name,exact=True).click()
     click("Sign in")
@@ -64,7 +68,15 @@ with ExitStack() as stack:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     click("Activity")
     expect(page.get_by_text("Registered #6 · Guindy")).to_be_visible()
-    click("RELIEF ADMIN")
-    expect(page.get_by_label("Access key")).to_be_visible()
+    click("Chennai")
+    cookies = page.context.cookies()
+    assert any(c["name"]=="__Host-nivara" and c["secure"] and c["httpOnly"] and c["sameSite"]=="Strict" for c in cookies)
+    expect(page.get_by_role("status")).to_contain_text("215 records")
+    page.get_by_role("combobox", name="Register", exact=True).select_option("Monsoon inundation")
+    expect(page.get_by_role("status")).to_contain_text("75 records")
+    page.get_by_label("Place or ward").fill("Echankuzhi")
+    expect(page.get_by_text("Chinna Echankuzhi")).to_be_visible()
+    click("operator · RELIEF ADMIN")
+    expect(page.get_by_label("Personal key")).to_be_visible()
     assert not errors, errors
     print("Chrome desktop and mobile flow passed")

@@ -1,5 +1,6 @@
 'use client'
 import {useState,useEffect} from 'react'
+import dynamic from 'next/dynamic'
 import {Navbar} from '@/components/Navbar'
 import {EmergencyQueue} from '@/components/EmergencyQueue'
 import {IncidentMapCard,time} from '@/components/IncidentMapCard'
@@ -8,29 +9,31 @@ import {ShelterGauges} from '@/components/ShelterGauges'
 import {refresh,submit,useDisasterStore} from '@/store/useDisasterStore'
 import {Plus,RefreshCw} from 'lucide-react'
 
+const Planning=dynamic(()=>import('@/components/Planning'))
+
 export default function HomePage(){
   const {board,busy,error}=useDisasterStore()
   const [id,choose]=useState(0)
   const [view,show]=useState('Dispatch')
   useEffect(()=>{
-    useDisasterStore.setState({token:sessionStorage.getItem('session')||''})
+    sessionStorage.removeItem('session')
     refresh()
-    const timer=setInterval(()=>{if(!document.hidden)refresh()},15000)
+    const timer=setInterval(()=>{if(!document.hidden && useDisasterStore.getState().board)refresh()},15000)
     return ()=>clearInterval(timer)
   },[])
   const item=board?.incidents.find(i=>i.id===id)??board?.incidents[0]
   useEffect(()=>{if(!id && item)choose(item.id)},[id,item])
   const active=board?.incidents.filter(i=>!i.closed)??[]
   const assigned=active.filter(i=>i.teamId).length
-  return <><Navbar role={board?.role}/><main className="wrap">
+  return <><Navbar role={board && board.username+" · "+board.role}/><main className="wrap">
     {error && <div role="alert">{error} <button onClick={()=>{useDisasterStore.setState({error:''});refresh()}}>Dismiss & refresh</button></div>}
     {!board?<section className="login">
       <small>Chennai / Monsoon exercise</small><h1>Response desk</h1>
       <p>Coordinate simulated incidents, teams and shelter space. Use fictitious information only. This service cannot send emergency help.</p>
       <form onSubmit={e=>{
         e.preventDefault()
-        submit('session',{key:new FormData(e.currentTarget).get('key')},()=>show('Dispatch'))
-      }}><label>Access key<input required name="key" type="password" autoComplete="current-password"/></label>
+        submit('session',Object.fromEntries(new FormData(e.currentTarget)),()=>show('Dispatch'))
+      }}><label>Username<input name="username" autoComplete="username" required/></label><label>Personal key<input required name="key" type="password" autoComplete="current-password"/></label>
       <button className="primary" disabled={busy}>Sign in</button></form>
     </section>:<>
       <div className="line"><h1>Response desk</h1>
@@ -40,7 +43,7 @@ export default function HomePage(){
       <div className="metrics">{Object.entries({'Pending':active.length-assigned,'Assigned':assigned,
         'Teams free':board.teams.length-assigned,'Places free':board.shelters.reduce((n,s)=>n+s.capacity-s.occupancy,0)
       }).map(([key,value])=><div key={key}>{key}<strong>{value}</strong></div>)}</div>
-      <nav>{['Dispatch','Resources','Activity'].map(name=><button key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
+      <nav>{['Dispatch','Resources','Chennai','Activity'].map(name=><button key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
       {view==='Dispatch' && <div className="grid"><EmergencyQueue board={board} selected={item} choose={choose}/>
         {item && <IncidentMapCard key={item.id} item={item} board={board}/>}</div>}
       {view==='Resources' && <div className="grid"><ShelterGauges board={board}/><ResourceInventory board={board}/>
@@ -48,6 +51,7 @@ export default function HomePage(){
           const job=active.find(i=>i.teamId===t.id)
           return <article key={t.id}>{t.name} · {t.skill}<aside>{job?'#'+job.id+' '+job.area:'Available'}</aside></article>
         })}</section></div>}
+      {view==='Chennai' && <Planning/>}
       {view==='Activity' && <section><h2>Latest 50 actions</h2>{board.events.map(e=><article key={e.id}>{e.detail}<aside>{time(e.created)} · {e.actor}</aside></article>)}</section>}
       {view==='New incident' && board.role!=='AUDITOR' && <section><h2>New incident</h2>
         <aside>Chennai drill only. Omit names, phone numbers and exact home addresses.</aside>

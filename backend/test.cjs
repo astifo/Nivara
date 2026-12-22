@@ -6,8 +6,6 @@ const {mkdtempSync,unlinkSync,rmdirSync}=require('node:fs')
 const dir=mkdtempSync(require('node:os').tmpdir()+'/nivara-')
 process.env.DB_PATH=dir+'/test.sqlite'
 process.env.NODE_ENV='test'
-for(const name of ['JWT_SECRET','RELIEF_ADMIN_KEY','DISPATCHER_KEY','AUDITOR_KEY'])
-  process.env[name]=randomBytes(32).toString('hex')
 const server=require('./dist/server').default.listen(0,'127.0.0.1')
 const {db}=require('./dist/operations')
 after(()=>{
@@ -18,14 +16,38 @@ after(()=>{
 })
 async function call(path,token='',body,status=200){
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+(path.includes('/')?path:'emergency/'+path),{
-    method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    method:body?'POST':'GET',headers:{Cookie:token,'X-Nivara':'1','Content-Type':'application/json'},
     body:body?JSON.stringify(body):undefined
   })
   const data=await response.json()
   assert.equal(response.status,status,JSON.stringify(data))
+  if(path==='session' && response.ok)return response.headers.get('set-cookie').split(';')[0]
   return data
 }
-const login=async role=>(await call('session','',{key:process.env[role+'_KEY']})).token
+const {provision}=require('./dist/accounts')
+const keys=new Map()
+function login(role){
+  const username=role.toLowerCase()
+  if(!keys.has(username))keys.set(username,provision('create',username,role))
+  return call('session','',{username,key:keys.get(username)})
+}
+test('session revocation, identity separation and rotation',async()=>{
+  const username='operator'
+  const key=provision('create',username,'DISPATCHER')
+  await call('session','',{username:'someone',key},401)
+  const session=await call('session','',{username,key})
+  assert.equal((await call('board',session)).username,username)
+  await call('logout',session,{})
+  await call('board',session,null,401)
+  const old=await call('session','',{username,key})
+  const next=provision('rotate',username)
+  await call('board',old,null,401)
+  await call('session','',{username,key},401)
+  const current=await call('session','',{username,key:next})
+  provision('disable',username)
+  await call('board',current,null,401)
+  await call('session','',{username,key:next},401)
+})
 
 test('rejects missing credentials, invalid keys and privilege escalation',async()=>{
   await call('board','',null,401)

@@ -1,5 +1,5 @@
 import { Response } from 'express'
-import { AuthenticatedRequest } from '../middleware/jwtAuth'
+import { AuthenticatedRequest } from '../middleware/sessionAuth'
 import { atomic, db, record, Conflict } from '../operations'
 
 function change(action:(body:AuthenticatedRequest['body'])=>string) {

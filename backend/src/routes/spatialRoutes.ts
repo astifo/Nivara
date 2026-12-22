@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { authenticateToken } from '../middleware/jwtAuth'
+import { authenticateToken } from '../middleware/sessionAuth'
 import { spatialRouteSchema, validateBody } from '../middleware/validatePayload'
 import { nearby } from '../operations'
 

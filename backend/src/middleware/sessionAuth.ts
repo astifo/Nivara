@@ -1,0 +1,48 @@
+import {Request,Response,NextFunction,Router} from 'express'
+import rateLimit from 'express-rate-limit'
+import {z} from 'zod'
+import {digest,secret,User} from '../accounts'
+import {db,atomic,record} from '../operations'
+
+export interface AuthenticatedRequest extends Request { user?:User }
+const secure=process.env.NODE_ENV!=='development'
+const cookie=secure?'__Host-nivara':'nivara'
+const options={httpOnly:true,secure,sameSite:'strict' as const,path:'/'}
+const sessionId=(req:Request)=>digest((req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1)||'')
+const login=z.strictObject({username:z.string().min(3).max(40),key:z.string().length(43)})
+export const sessions=Router()
+sessions.post('/session',rateLimit({windowMs:60000,limit:12,skipSuccessfulRequests:true,
+  message:{error:'Too many attempts. Retry in one minute.'}}),(req,res)=>{
+  const input=login.safeParse(req.body)
+  const token=secret()
+  const user=atomic(()=>{
+    if(!input.success)return
+    const account=db.prepare('SELECT username,role FROM accounts WHERE username=? AND credential=? AND disabled=0')
+      .get(input.data.username,digest(input.data.key))
+    if(!account)return
+    db.prepare('DELETE FROM sessions WHERE expires<=unixepoch() OR digest=?').run(sessionId(req))
+    db.prepare('INSERT INTO sessions VALUES(?,?,unixepoch()+7200)').run(digest(token),account.username)
+    record(String(account.username),'Signed in')
+    return account
+  })
+  if(!user)return res.status(401).json({error:'Invalid account or personal key'})
+  res.cookie(cookie,token,{...options,maxAge:7200000}).json(user)
+})
+sessions.post('/logout',(req,res)=>{
+  db.prepare('DELETE FROM sessions WHERE digest=?').run(sessionId(req))
+  res.clearCookie(cookie,options).json({ok:true})
+})
+
+export function authenticateToken(req:AuthenticatedRequest,res:Response,next:NextFunction){
+  const user=db.prepare(`SELECT username,role FROM sessions JOIN accounts USING(username)
+    WHERE digest=? AND expires>unixepoch() AND disabled=0`).get(sessionId(req))
+  if(!user)return res.status(401).json({error:'Sign in to continue'})
+  req.user=user as User
+  next()
+}
+export function requireRole(allowed:string[]){
+  return (req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    if(!req.user || !allowed.includes(req.user.role))return res.status(403).json({error:'Insufficient privileges'})
+    next()
+  }
+}

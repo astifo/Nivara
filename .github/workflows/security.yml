@@ -31,12 +31,12 @@ jobs:
       - name: Frontend Dependency Vulnerability Audit
         run: |
           cd frontend
-          npm audit --audit-level=high
+          npm audit --audit-level=low
 
       - name: Backend Dependency Vulnerability Audit
         run: |
           cd backend
-          npm audit --audit-level=high
+          npm audit --audit-level=low
 
       - name: Build and test
         run: |
@@ -44,6 +44,11 @@ jobs:
           npm --prefix backend test
           npm --prefix frontend ci
           npm --prefix frontend run build
+
+      - name: Verify production browser flow
+        run: |
+          python -m pip install playwright==1.66.1
+          python frontend/smoke.py
 
       - name: Static Application Security Testing (SAST) - CodeQL Analysis
         uses: github/codeql-action/init@v4

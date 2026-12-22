@@ -62,3 +62,5 @@ main{padding-bottom:50px}
  .bar strong{font-size:18px}
  .drill{font-size:10px}
 }
+
+nav{flex-wrap:wrap} a{color:#00685c} .bar{flex-wrap:wrap;padding:8px 0} .bar button{overflow-wrap:anywhere;min-width:0}

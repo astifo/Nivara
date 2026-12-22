@@ -1,9 +1,8 @@
-import './config/security'
+import { securityConfig } from './config/security'
 import { Conflict } from './operations'
 import express from 'express'
-import cors from 'cors'
+
 import helmet from 'helmet'
-import { securityConfig } from './config/security'
 import { apiRateLimiter } from './middleware/rateLimiter'
 import emergencyRoutes from './routes/emergencyRoutes'
 import spatialRoutes from './routes/spatialRoutes'
@@ -13,18 +12,17 @@ const app = express()
 // 1. Security Headers (Anti-XSS, Clickjacking, MIME sniffing protection)
 app.use(helmet())
 
-// 2. CORS configuration with whitelist
-app.use(
-  cors({
-    origin: securityConfig.corsOrigin,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-)
-
+// Require a same-origin, non-simple request for all session and state changes.
+app.use('/api', (req,res,next)=>{
+  if(req.method!=='GET' && (req.get('X-Nivara')!=='1' || !req.is('application/json') ||
+    (req.get('Sec-Fetch-Site') && req.get('Sec-Fetch-Site')!=='same-origin'))){
+    return res.status(403).json({error:'Same-origin JSON required'})
+  }
+  next()
+})
 // 3. Strict Payload Size Limiting (Protects against Buffer Overflow & Denial of Service)
 app.use(express.json({ limit: '10kb' }))
-app.use(express.urlencoded({ extended: true, limit: '10kb' }))
+
 
 // 4. Rate Limiting Middleware
 app.use('/api/', apiRateLimiter, (_, res, next) => { res.set('Cache-Control','no-store'); next() })
