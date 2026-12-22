@@ -1,6 +1,7 @@
 'use client'
 import {useState,useEffect} from 'react'
-import dynamic from 'next/dynamic'
+import {lazy,Suspense} from 'react'
+import {Alerts} from '../components/Alerts'
 import {Navbar} from '../components/Navbar'
 import {EmergencyQueue} from '../components/EmergencyQueue'
 import {IncidentMapCard,time} from '../components/IncidentMapCard'
@@ -9,7 +10,7 @@ import {ShelterGauges} from '../components/ShelterGauges'
 import {refresh,submit,useDisasterStore} from '../store/useDisasterStore'
 import {Plus,RefreshCw} from 'lucide-react'
 
-const Planning=dynamic(()=>import('../components/Planning'))
+const Planning=lazy(()=>import('../components/Planning'))
 
 export default function HomePage(){
   const {board,busy,error}=useDisasterStore()
@@ -18,7 +19,7 @@ export default function HomePage(){
   useEffect(()=>{
     sessionStorage.removeItem('session')
     refresh()
-    const timer=setInterval(()=>{if(!document.hidden && useDisasterStore.getState().board)refresh()},15000)
+    const timer=setInterval(()=>{if(!document.hidden && useDisasterStore.getState().board)refresh()},5000)
     return ()=>clearInterval(timer)
   },[])
   const item=board?.incidents.find(i=>i.id===id)??board?.incidents[0]
@@ -34,6 +35,7 @@ export default function HomePage(){
         e.preventDefault()
         submit('session',Object.fromEntries(new FormData(e.currentTarget)),()=>show('Dispatch'))
       }}><label>Username<input name="username" autoComplete="username" required/></label><label>Personal key<input required name="key" type="password" autoComplete="current-password"/></label>
+      <label>Authenticator code<input name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required/></label>
       <button type="submit" className="primary" disabled={busy}>Sign in</button></form>
     </section>:<>
       <div className="line"><h1>Response desk</h1>
@@ -43,7 +45,7 @@ export default function HomePage(){
       <div className="metrics">{Object.entries({'Pending':active.length-assigned,'Assigned':assigned,
         'Teams free':board.teams.length-assigned,'Places free':board.shelters.reduce((n,s)=>n+s.capacity-s.occupancy,0)
       }).map(([key,value])=><div key={key}>{key}<strong>{value}</strong></div>)}</div>
-      <nav>{['Dispatch','Resources','Chennai','Activity'].map(name=><button type="button" key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
+      <nav>{['Dispatch','Resources','Chennai','Alerts','Activity'].map(name=><button type="button" key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
       {view==='Dispatch' && <div className="grid"><EmergencyQueue board={board} selected={item} choose={choose}/>
         {item && <IncidentMapCard key={item.id} item={item} board={board}/>}</div>}
       {view==='Resources' && <div className="grid"><ShelterGauges board={board}/><ResourceInventory board={board}/>
@@ -51,7 +53,8 @@ export default function HomePage(){
           const job=active.find(i=>i.teamId===t.id)
           return <article key={t.id}>{t.name} · {t.skill}<aside>{job?`#${job.id} ${job.area}`:'Available'}</aside></article>
         })}</section></div>}
-      {view==='Chennai' && <Planning/>}
+      {view==='Alerts' && <Alerts/>}
+      {view==='Chennai' && <Suspense fallback={<p>Loading directory…</p>}><Planning/></Suspense>}
       {view==='Activity' && <section><h2>Latest 50 actions</h2>{board.events.map(e=><article key={e.id}>{e.detail}<aside>{time(e.created)} · {e.actor}</aside></article>)}</section>}
       {view==='New incident' && board.role!=='AUDITOR' && <section><h2>New incident</h2>
         <aside>Chennai drill only. Omit names, phone numbers and exact home addresses.</aside>

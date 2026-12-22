@@ -1,4 +1,4 @@
-import { RequestHandler } from 'express'
+import type { RequestHandler } from 'express'
 import { z } from 'zod'
 
 const id = z.int().positive()

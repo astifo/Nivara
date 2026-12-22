@@ -6,6 +6,10 @@ Nivara helps coordinators practise triage during a Chennai monsoon exercise. Rec
 
 **Training only.** No agency is notified. Dispatch incidents, teams, stock and occupancy are simulated. The Chennai tab uses published planning records. Never enter personal information. Distance is straight-line proximity, with no information about road closures, shelter safety or travel time.
 
+## Hosted desk
+
+Open the [Cloudflare deployment](https://nivara-chennai.astifohub.workers.dev). See [operations and MFA](OPERATIONS.md) for account setup, deployment checks and data limitations. Hosted and local accounts are separate.
+
 ## Local setup
 
 Use Node 24 and npm 11. Tested on Windows with Node 24.13.1. The bundled node:sqlite API is experimental in this runtime. From the repository root run
@@ -20,7 +24,7 @@ node setup.cjs create coordinator RELIEF_ADMIN
 npm start
 ```
 
-Provision one username per operator. The setup command writes a random personal key to backend/.env.coordinator.personal. Transfer it privately to the owner, then remove the local copy. Never commit or share personal keys. Repeat with a unique username and RELIEF_ADMIN, DISPATCHER or AUDITOR. From backend, run node setup.cjs disable coordinator to revoke access or node setup.cjs rotate coordinator to issue a replacement. Rotation reactivates disabled accounts. Both invalidate existing sessions. Remove any previous personal file before rotation.
+Provision one username per operator. The setup command writes a random personal key to backend/.env.coordinator.personal. Enroll the accompanying .personal.totp seed in a separate authenticator. Transfer both factors privately and separately, then remove the staging copies. Never commit or share personal keys. Repeat with a unique username and RELIEF_ADMIN, DISPATCHER or AUDITOR. From backend, run node setup.cjs disable coordinator to revoke access or node setup.cjs rotate coordinator to issue a replacement. Rotation reactivates disabled accounts. Both invalidate existing sessions. Remove any previous personal file before rotation.
 
 The server keeps credential and session digests in SQLite. Sessions expire at restart or after two hours and use an encrypted Secure, HttpOnly, SameSite=Strict cookie. Use HTTPS outside loopback. Legacy shared keys are ignored. Keep PORT at 4000. Set DB_PATH to select a persistent, access-controlled SQLite file on local disk. Use the same file for provisioning and serving. Never run multiple replicas against separate files.
 
@@ -37,7 +41,7 @@ Open [the desk](http://127.0.0.1:3000). Keep both services on loopback. The API 
 1. Sign in as dispatcher. Select Adyar. Its nearest centre lacks nine spaces, so the desk lists other options with room for the entire group.
 2. Choose a centre and assign a transport team. The server checks skill, availability and capacity inside a SQLite write transaction. An assignment immediately counts the group against the selected centre.
 3. Resolve the case to release the team. The group still occupies the centre. A relief administrator records departures under Resources with a negative adjustment and reason. Administrators can also dispatch and update supplies.
-4. Sign in as auditor to review the desk and the latest 50 actions without editing. The dashboard polls every 15 seconds while visible. Search by area, ID, status, type or priority.
+4. Sign in as auditor to review the desk and the latest 50 actions without editing. The dashboard polls every five seconds while visible. Search by area, ID, status, type or priority.
 
 ## Chennai planning data
 
@@ -53,7 +57,7 @@ Run npm --prefix backend test for API, persistence, authorization, concurrency a
 
 ## Operational limits
 
-For exercises on one trusted machine only. Before operational use, arrange agency identity federation, MFA, agency-authorized data feeds, verified shelter availability, independent safety review, backups and recovery drills. No live dispatch, offline synchronization or routing service is connected.
+The hosted and local desks are for exercises. Before operational use, arrange agency identity federation, agency-authorized data feeds, verified shelter availability, independent safety review, backups and recovery drills. No live dispatch, offline synchronization or routing service is connected.
 
 ## 6. Proprietary License & Trademark Notice
 

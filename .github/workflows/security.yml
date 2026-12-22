@@ -27,6 +27,7 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             backend/package-lock.json
+            edge/package-lock.json
 
       - name: Frontend Dependency Vulnerability Audit
         run: |
@@ -45,6 +46,13 @@ jobs:
           npm --prefix frontend ci
           npm --prefix frontend run lint
           npm --prefix frontend run build
+
+      - name: Validate Cloudflare build and database transactions
+        run: |
+          npm --prefix edge ci
+          npm --prefix edge audit --audit-level=low
+          npm --prefix edge run build
+          npm --prefix edge test
 
       - name: Verify production browser flow
         run: |

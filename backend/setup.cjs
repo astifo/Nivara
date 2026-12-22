@@ -8,9 +8,10 @@ if(action==='disable'){
   if(!/^[a-z][a-z0-9._-]{2,39}$/.test(username))throw Error('Invalid username')
   writeFileSync(file,'',{mode:0o600,flag:'wx'})
   try{
-    const key=provision(action,username,role)
+    const {key,seed}=provision(action,username,role)
+    writeFileSync(file+'.totp',seed+'\n',{mode:0o600,flag:'wx'})
     writeFileSync(file,key+'\n',{mode:0o600})
-    console.log('Transfer '+file+' privately to the account owner, then remove that local copy.')
+    console.log('Transfer '+file+' privately and enroll its .totp seed separately, then remove that local copy.')
   }catch(error){
     unlinkSync(file)
     throw error

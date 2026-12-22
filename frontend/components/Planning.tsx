@@ -32,7 +32,7 @@ export default function Planning(){
     <p role="status">{rows.length} records · <a href={source} target="_blank" rel="noreferrer">Original GCC document</a></p>
     {rows.map(row=><article key={row.id}>
       <b>{row.name}</b>
-      <div>Zone {row.zone} · Ward {row.ward} · {'capacity' in row?`${row.capacity} listed places`:`${row.depth} recorded depth`}</div>
+      <div>Zone {row.zone} · Ward {row.ward} · {'capacity' in row?`${row.capacity} listed places · Live availability unknown`:`${row.depth} recorded depth`}</div>
       <a href={`${source}#page=${row.page}`} target="_blank" rel="noreferrer">Source page {row.page}, entry {row.id}</a>
     </article>)}
   </section>

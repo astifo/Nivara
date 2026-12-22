@@ -1,3 +1,4 @@
+import {bulletins} from '../alerts'
 import { Router } from 'express'
 import { sessions, authenticateToken, requireRole, AuthenticatedRequest } from '../middleware/sessionAuth'
 import * as schema from '../middleware/validatePayload'
@@ -7,6 +8,7 @@ import { board, db } from '../operations'
 const router = Router()
 router.use(sessions)
 router.use(authenticateToken)
+router.get('/alerts',async(_,res)=>res.json(await bulletins()))
 router.get('/board',(req:AuthenticatedRequest,res)=>res.json({...board(),...req.user}))
 router.get('/pending',(_,res)=>res.json(db.prepare('SELECT * FROM incidents WHERE teamId IS NULL').all()))
 router.use(requireRole(['DISPATCHER','RELIEF_ADMIN']))

@@ -1,6 +1,7 @@
+import {TOTP} from 'otpauth'
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
 import {Request,Response,NextFunction,Router} from 'express'
-import rateLimit from 'express-rate-limit'
+import {rateLimit} from 'express-rate-limit'
 import {z} from 'zod'
 import {digest,secret,User} from '../accounts'
 import {db,atomic,record} from '../operations'
@@ -28,7 +29,7 @@ function sessionId(req:Request){
     return digest(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString('ascii'))
   }catch{return ''}
 }
-const login=z.strictObject({username:z.string().min(3).max(40),key:z.string().length(43)})
+const login=z.strictObject({username:z.string().min(3).max(40),key:z.string().length(43),code:z.string().regex(/^[0-9]{6}$/)})
 export const sessions=Router()
 sessions.post('/session',rateLimit({windowMs:60000,limit:12,skipSuccessfulRequests:true,
   message:{error:'Too many attempts. Retry in one minute.'}}),(req,res)=>{
@@ -39,12 +40,20 @@ sessions.post('/session',rateLimit({windowMs:60000,limit:12,skipSuccessfulReques
     const account=db.prepare('SELECT username,role FROM accounts WHERE username=? AND credential=? AND disabled=0')
       .get(input.data.username,digest(input.data.key))
     if(!account)return
+    const factor=db.prepare('SELECT seed FROM factors WHERE username=?').get(account.username)
+    if(!factor)return
+    const timestamp=Date.now()
+    const offset=new TOTP({secret:String(factor.seed)}).validate({token:input.data.code,timestamp,window:1})
+    if(offset===null)return
+    const step=Math.floor(timestamp/30000)+offset
+    if(!db.prepare('UPDATE factors SET lastStep=? WHERE username=? AND lastStep<?')
+      .run(step,account.username,step).changes)return
     db.prepare('DELETE FROM sessions WHERE expires<=unixepoch() OR digest=?').run(sessionId(req))
     db.prepare('INSERT INTO sessions VALUES(?,?,unixepoch()+7200)').run(digest(token),account.username)
     record(String(account.username),'Signed in')
     return account
   })
-  if(!user)return res.status(401).json({error:'Invalid account or personal key'})
+  if(!user)return res.status(401).json({error:'Invalid credentials or already used code'})
   res.cookie(cookie,seal(token),{...options,maxAge:7200000}).json(user)
 })
 sessions.post('/logout',(req,res)=>{

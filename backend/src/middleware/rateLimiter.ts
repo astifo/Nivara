@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import {rateLimit} from 'express-rate-limit'
 import { securityConfig } from '../config/security'
 
 export const apiRateLimiter = rateLimit({

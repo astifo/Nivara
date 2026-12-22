@@ -1,5 +1,5 @@
 import dotenv from 'dotenv'
-dotenv.config()
+dotenv.config({quiet:true})
 
 export const securityConfig = {
   port: process.env.PORT || 4000,

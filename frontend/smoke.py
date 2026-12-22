@@ -45,6 +45,10 @@ with ExitStack() as stack:
     page.get_by_label("Personal key").fill(key)
     def click(name):
         page.get_by_role("button",name=name,exact=True).click()
+    code = subprocess.check_output(["node","-e",
+        "const secret=require('fs').readFileSync(process.argv[1],'utf8').trim();process.stdout.write(new (require('otpauth').TOTP)({secret}).generate())",
+        str(tmp / ".env.operator.personal.totp")],cwd=root/"backend",text=True)
+    page.get_by_label("Authenticator code").fill(code)
     click("Sign in")
     page.get_by_label("Perungudi",exact=False).first.check()
     click("Assign team")

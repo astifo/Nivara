@@ -1,3 +1,4 @@
+import {Secret} from 'otpauth'
 import './config/security'
 import {createHash, randomBytes} from 'node:crypto'
 import {atomic,db,record} from './operations'
@@ -12,6 +13,10 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS accounts(
     username TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('RELIEF_ADMIN','DISPATCHER','AUDITOR')),
     credential TEXT UNIQUE, disabled INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS factors(
+    username TEXT PRIMARY KEY REFERENCES accounts(username),
+    seed TEXT NOT NULL, lastStep INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS sessions(
     digest TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES accounts(username),
@@ -35,6 +40,10 @@ export function provision(action:string, username:string, role?:Role){
       db.prepare('DELETE FROM sessions WHERE username=?').run(username)
     }else throw Error('Use create <username> <role>, rotate <username> or disable <username>')
     record('Local operator',action+' account '+username)
-    return action==='disable'?null:key
+    db.prepare('DELETE FROM factors WHERE username=?').run(username)
+    if(action==='disable')return null
+    const seed=new Secret({size:20}).base32
+    db.prepare('INSERT INTO factors(username,seed) VALUES(?,?)').run(username,seed)
+    return {key,seed}
   })
 }
