@@ -43,6 +43,7 @@ jobs:
           npm --prefix backend ci
           npm --prefix backend test
           npm --prefix frontend ci
+          npm --prefix frontend run lint
           npm --prefix frontend run build
 
       - name: Verify production browser flow

@@ -21,7 +21,7 @@ export function logout(){
   return submit('logout',{},()=>{latest++;set({board:undefined})})
 }
 export async function api<T>(path:string,body?:unknown):Promise<T>{
-  const response=await fetch('/api/'+path,{
+  const response=await fetch(`/api/${path}`,{
     method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(8000),
     headers:{'Content-Type':'application/json','X-Nivara':'1'},
     body:body?JSON.stringify(body):undefined
@@ -46,7 +46,7 @@ export async function submit(path:string,body:unknown,done:()=>void){
   if(state().busy)return
   set({busy:true,error:''})
   try{
-    await api('emergency/'+path,body)
+    await api(`emergency/${path}`,body)
     done()
     if(path!=='logout')await refresh()
   }catch(error){

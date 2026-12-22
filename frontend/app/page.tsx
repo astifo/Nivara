@@ -25,8 +25,8 @@ export default function HomePage(){
   useEffect(()=>{if(!id && item)choose(item.id)},[id,item])
   const active=board?.incidents.filter(i=>!i.closed)??[]
   const assigned=active.filter(i=>i.teamId).length
-  return <><Navbar role={board && board.username+" · "+board.role}/><main className="wrap">
-    {error && <div role="alert">{error} <button onClick={()=>{useDisasterStore.setState({error:''});refresh()}}>Dismiss & refresh</button></div>}
+  return <><Navbar role={board && `${board.username} · ${board.role}`}/><main className="wrap">
+    {error && <div role="alert">{error} <button type="button" onClick={()=>{useDisasterStore.setState({error:''});refresh()}}>Dismiss & refresh</button></div>}
     {!board?<section className="login">
       <small>Chennai / Monsoon exercise</small><h1>Response desk</h1>
       <p>Coordinate simulated incidents, teams and shelter space. Use fictitious information only. This service cannot send emergency help.</p>
@@ -34,22 +34,22 @@ export default function HomePage(){
         e.preventDefault()
         submit('session',Object.fromEntries(new FormData(e.currentTarget)),()=>show('Dispatch'))
       }}><label>Username<input name="username" autoComplete="username" required/></label><label>Personal key<input required name="key" type="password" autoComplete="current-password"/></label>
-      <button className="primary" disabled={busy}>Sign in</button></form>
+      <button type="submit" className="primary" disabled={busy}>Sign in</button></form>
     </section>:<>
       <div className="line"><h1>Response desk</h1>
-        <button aria-label="Refresh" onClick={()=>refresh()}><RefreshCw size={16}/></button>
-        {board.role!=='AUDITOR' && <button className="primary" onClick={()=>show('New incident')}><Plus size={17}/>New incident</button>}
+        <button type="button" aria-label="Refresh" onClick={()=>refresh()}><RefreshCw size={16}/></button>
+        {board.role!=='AUDITOR' && <button type="button" className="primary" onClick={()=>show('New incident')}><Plus size={17}/>New incident</button>}
       </div>
       <div className="metrics">{Object.entries({'Pending':active.length-assigned,'Assigned':assigned,
         'Teams free':board.teams.length-assigned,'Places free':board.shelters.reduce((n,s)=>n+s.capacity-s.occupancy,0)
       }).map(([key,value])=><div key={key}>{key}<strong>{value}</strong></div>)}</div>
-      <nav>{['Dispatch','Resources','Chennai','Activity'].map(name=><button key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
+      <nav>{['Dispatch','Resources','Chennai','Activity'].map(name=><button type="button" key={name} aria-pressed={view===name} onClick={()=>show(name)}>{name}</button>)}</nav>
       {view==='Dispatch' && <div className="grid"><EmergencyQueue board={board} selected={item} choose={choose}/>
         {item && <IncidentMapCard key={item.id} item={item} board={board}/>}</div>}
       {view==='Resources' && <div className="grid"><ShelterGauges board={board}/><ResourceInventory board={board}/>
         <section><h2>Response teams</h2>{board.teams.map(t=>{
           const job=active.find(i=>i.teamId===t.id)
-          return <article key={t.id}>{t.name} · {t.skill}<aside>{job?'#'+job.id+' '+job.area:'Available'}</aside></article>
+          return <article key={t.id}>{t.name} · {t.skill}<aside>{job?`#${job.id} ${job.area}`:'Available'}</aside></article>
         })}</section></div>}
       {view==='Chennai' && <Planning/>}
       {view==='Activity' && <section><h2>Latest 50 actions</h2>{board.events.map(e=><article key={e.id}>{e.detail}<aside>{time(e.created)} · {e.actor}</aside></article>)}</section>}
@@ -69,7 +69,7 @@ export default function HomePage(){
             <label>Priority<select defaultValue="MEDIUM" name="priority">{['CRITICAL','HIGH','MEDIUM','LOW'].map(v=><option key={v}>{v}</option>)}</select></label>
           </div>
           <label>Situation<textarea name="description" minLength={3} maxLength={500} required/></label>
-          <button className="primary" disabled={busy}>Register incident</button>
+          <button type="submit" className="primary" disabled={busy}>Register incident</button>
         </form></section>}
     </>}
   </main></>

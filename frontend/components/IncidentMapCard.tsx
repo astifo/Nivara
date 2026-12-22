@@ -1,5 +1,5 @@
 import {useState,useEffect} from 'react'
-import {api,Board,Incident,Shelter,submit,useDisasterStore} from '../store/useDisasterStore'
+import {api,type Board,type Incident,type Shelter,submit,useDisasterStore} from '../store/useDisasterStore'
 import {MapPin} from 'lucide-react'
 
 type Nearby=Shelter & {distanceKm:number;availableBeds:number}
@@ -24,7 +24,7 @@ export function IncidentMapCard({item:i,board}:{item:Incident;board:Board}){
     <p>{i.people} people · {time(i.created)}</p>
     {i.teamId?<><h3>{i.closed?'Resolved':'Assigned'} · {board.teams.find(t=>t.id===i.teamId)?.name}</h3>
       {i.shelterId && <p>Centre · {board.shelters.find(s=>s.id===i.shelterId)?.name}</p>}
-      {!i.closed && canEdit && <button className="primary" disabled={busy} onClick={()=>submit('resolve',{requestId:i.id},()=>{})}>Resolve & release team</button>}
+      {!i.closed && canEdit && <button type="button" className="primary" disabled={busy} onClick={()=>submit('resolve',{requestId:i.id},()=>{})}>Resolve & release team</button>}
     </>:<form onSubmit={e=>{
       e.preventDefault()
       const data=new FormData(e.currentTarget)
@@ -36,10 +36,10 @@ export function IncidentMapCard({item:i,board}:{item:Incident;board:Board}){
       {failed?<p>Centre lookup unavailable</p>:!sites?<p>Finding centres…</p>:!sites.length?<p>No centre fits this group.</p>:sites.map(s=>
         <label className="choice" key={s.id}><input type="radio" name="site" value={s.id}/>{s.name} · {s.distanceKm} km <b>{s.availableBeds} free</b></label>)}
       {canEdit && (teams.length?<><label>Available team<select name="team" required>{teams.map(t=><option value={t.id} key={t.id}>{t.name} · {t.skill}</option>)}</select></label>
-        <button className="primary" disabled={busy || failed || !sites}>Assign team</button></>:<p>All qualified teams are busy.</p>)}
+        <button type="submit" className="primary" disabled={busy || failed || !sites}>Assign team</button></>:<p>All qualified teams are busy.</p>)}
     </form>}
   </section>
 }
 export function time(value:number){
-  return new Date(value*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
+  return `${new Date(value*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} IST`
 }

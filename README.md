@@ -49,7 +49,7 @@ The 2025 sources are the [GCC relief register](https://www.chennaicorporation.go
 
 Next.js 16, React and Zustand use a same-origin proxy to Express. POST /api/emergency/session exchanges a username and personal key for a revocable session cookie. Authenticated reads include GET /api/emergency/board and /pending under the same prefix. POST /api/spatial/nearest-shelters ranks eligible centres. POST requests, assignments and resolve under /api/emergency require dispatch privileges. POST occupancy and inventory require administrator privileges. All writes use parameterized SQLite statements. The six Oracle modules in database remain an independent schema reference.
 
-Run npm --prefix backend test for API, persistence, authorization, concurrency and capacity checks. Run npm --prefix frontend run build for the production build and type checks. Run npm audit in each package. With both builds complete, Python Playwright and Chrome installed, and ports 3100 and 4000 free, run python frontend/smoke.py for a desktop and mobile flow using an isolated temporary database.
+Run npm --prefix backend test for API, persistence, authorization, concurrency and capacity checks. Run npm --prefix frontend run lint for Biome diagnostics and npm --prefix frontend run build for the production build and type checks. Run npm audit in each package. With both builds complete, Python Playwright and Chrome installed, and ports 3100 and 4000 free, run python frontend/smoke.py for a desktop and mobile flow using an isolated temporary database.
 
 ## Operational limits
 

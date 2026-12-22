@@ -5,9 +5,10 @@
   "description": "Nivara Disaster Response & Resource Management Command Interface",
   "scripts": {
     "dev": "next dev",
-    "build": "tsc --noEmit && next build",
+    "build": "next typegen && tsc --noEmit && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "biome lint --error-on-warnings app components store lib next.config.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -20,6 +21,7 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

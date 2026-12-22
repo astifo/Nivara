@@ -12,8 +12,8 @@ export default function Planning(){
   const rows=(centres?sites:flood).filter(row=>
     (!zone || String(row.zone)===zone) &&
     (!('capacity' in row) || row.capacity>=Number(group)) &&
-    (row.name+' '+row.ward).toLowerCase().includes(term.trim().toLowerCase()))
-  const source='https://www.chennaicorporation.gov.in/gcc/pdf/'+(centres?'Relief_Center_details.pdf':'cdmp.pdf')
+    (`${row.name} ${row.ward}`).toLowerCase().includes(term.trim().toLowerCase()))
+  const source=`https://www.chennaicorporation.gov.in/gcc/pdf/${centres?'Relief_Center_details.pdf':'cdmp.pdf'}`
   return <section>
     <small>Greater Chennai Corporation · 2025</small>
     <h2>Chennai planning directory</h2>
@@ -24,7 +24,7 @@ export default function Planning(){
       </select></label>
       <label>Zone<select value={zone} onChange={e=>setZone(e.target.value)}>
         <option value="">All zones</option>
-        {Array.from({length:15},(_,i)=><option key={i}>{i+1}</option>)}
+        {Array.from({length:15},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}
       </select></label>
       <label>Place or ward<input type="search" value={term} onChange={e=>search(e.target.value)}/></label>
       {centres && <label>Minimum listed capacity<input type="number" min="1" value={group} onChange={e=>setGroup(e.target.value)}/></label>}
@@ -32,8 +32,8 @@ export default function Planning(){
     <p role="status">{rows.length} records · <a href={source} target="_blank" rel="noreferrer">Original GCC document</a></p>
     {rows.map(row=><article key={row.id}>
       <b>{row.name}</b>
-      <div>Zone {row.zone} · Ward {row.ward} · {'capacity' in row?row.capacity+' listed places':row.depth+' recorded depth'}</div>
-      <a href={source+'#page='+row.page} target="_blank" rel="noreferrer">Source page {row.page}, entry {row.id}</a>
+      <div>Zone {row.zone} · Ward {row.ward} · {'capacity' in row?`${row.capacity} listed places`:`${row.depth} recorded depth`}</div>
+      <a href={`${source}#page=${row.page}`} target="_blank" rel="noreferrer">Source page {row.page}, entry {row.id}</a>
     </article>)}
   </section>
 }
