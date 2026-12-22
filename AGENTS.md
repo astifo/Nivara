@@ -58,3 +58,7 @@ Preserve LICENSE and existing README and third-party notices. Check license comp
 Preserve the proprietary notice, SQL modules and existing security workflow. Check frontend and backend separately. Never use live personal records for tests.
 
 Use Actions → Personalize Astifo project → Run workflow on main. Select preview to validate without publishing. The workflow only writes the banner when explicitly run with preview off.
+
+## Pull request workflow
+
+For changes to Nivara, start from current main and work on a dedicated branch. Run relevant tests, push the branch and open a draft pull request against main. Review the diff and resolve findings without weakening checks. Wait for all checks on the latest head and any required approvals before merging through GitHub. Verify the main workflow after merge and synchronize the local checkout. Keep main free of direct pushes.
